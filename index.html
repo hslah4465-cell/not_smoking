@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>رفيق الإقلاع (توقيت دقيق)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f1f5f9;
+            --white: #ffffff;
+            --text: #1e293b;
+            --green: #22c55e;
+            --red: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 16px;
+            padding-bottom: 100px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .container { max-width: 500px; margin: 0 auto; }
+
+        /* Header */
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--white); padding: 16px; border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px;
+        }
+        h1 { margin: 0; font-size: 1.25rem; color: var(--primary); font-weight: 800; }
+        .btn-settings { background: #e2e8f0; border: none; padding: 8px 12px; border-radius: 8px; font-weight: bold; color: #475569; cursor: pointer; }
+
+        /* Cards */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .card { background: var(--white); padding: 20px; border-radius: 16px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .big-num { font-size: 1.5rem; font-weight: 900; color: var(--primary); display: block; margin-bottom: 4px; }
+        .label { font-size: 0.8rem; color: #64748b; font-weight: 600; }
+
+        /* Record Button */
+        .btn-record {
+            width: 100%; background: var(--primary); color: white; border: none;
+            padding: 18px; border-radius: 16px; font-size: 1.1rem; font-weight: bold;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.4); cursor: pointer;
+            margin-bottom: 25px; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-record:active { transform: scale(0.98); }
+
+        /* Tip Box */
+        .tip-box {
+            background: #fff; border-right: 5px solid var(--primary);
+            padding: 20px; border-radius: 12px; margin-bottom: 25px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .tip-header { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); font-weight: 800; display: block; margin-bottom: 8px; }
+        .tip-content { font-size: 1rem; line-height: 1.6; color: #334155; }
+
+        /* Calendar */
+        .cal-box { background: var(--white); padding: 16px; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .cal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .cal-btn { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; color: var(--primary); font-weight: bold; cursor: pointer; }
+        .days-head { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; margin-bottom: 10px; font-size: 0.8rem; color: #94a3b8; }
+        .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+        .day {
+            aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+            background: #f8fafc; border-radius: 8px; font-size: 0.9rem; font-weight: 600; color: #cbd5e1;
+        }
+        .day.green { background: var(--green); color: white; }
+        .day.black { background: #1e293b; color: white; }
+        .day.today { border: 2px solid var(--primary); color: var(--text); }
+
+        /* Modals */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 50; }
+        .modal.show { display: flex; }
+        .modal-body { background: white; padding: 24px; border-radius: 20px; width: 90%; max-width: 350px; }
+        
+        .inp-group { margin-bottom: 16px; }
+        .inp-group label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 0.9rem; }
+        .inp-group input { width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 1rem; box-sizing: border-box; outline: none; }
+        .inp-group input:focus { border-color: var(--primary); }
+
+        .btn-row { display: flex; gap: 10px; margin-top: 20px; }
+        .save-btn { flex: 2; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        .close-btn { flex: 1; background: #f1f5f9; color: #64748b; border: none; padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+
+        .reset-link { text-align: center; margin-top: 30px; font-size: 0.8rem; color: #cbd5e1; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>رفيق الإقلاع</h1>
+        <button type="button" class="btn-settings" onclick="openModal('modal-expenses')">⚙️ الإعدادات</button>
+    </div>
+
+    <div class="stats-grid">
+        <div class="card">
+            <span class="big-num" id="ui-money">0</span>
+            <span class="label">دينار موفر</span>
+        </div>
+        <div class="card">
+            <span class="big-num" id="ui-cigs">0</span>
+            <span class="label">سجائر تجنبتها</span>
+        </div>
+    </div>
+
+    <button type="button" class="btn-record" onclick="openModal('modal-record')">
+        <span>📝</span> <span>تسجيل اليوم</span>
+    </button>
+
+    <div class="tip-box">
+        <span class="tip-header" id="ui-tip-day">اليوم 1</span>
+        <div class="tip-content" id="ui-tip-text">جاري التحميل...</div>
+    </div>
+
+    <div class="cal-box">
+        <div class="cal-top">
+            <button type="button" class="cal-btn" onclick="moveMonth(-1)">❮</button>
+            <span id="ui-month" style="font-weight:bold;">...</span>
+            <button type="button" class="cal-btn" onclick="moveMonth(1)">❯</button>
+        </div>
+        <div class="days-head">
+            <span>ح</span><span>ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span><span>س</span>
+        </div>
+        <div class="days-grid" id="ui-cal"></div>
+    </div>
+
+    <div class="reset-link" onclick="hardReset()">إعادة ضبط المصنع</div>
+</div>
+
+<div id="modal-expenses" class="modal">
+    <div class="modal-body">
+        <h3>الإعدادات</h3>
+        <div class="inp-group">
+            <label>سعر الباكيت (دينار)</label>
+            <input type="number" id="in-price" placeholder="2000">
+        </div>
+        <div class="inp-group">
+            <label>عدد السجائر في الباكيت</label>
+            <input type="number" id="in-size" value="20">
+        </div>
+        <div class="inp-group">
+            <label>المعدل اليومي السابق</label>
+            <input type="number" id="in-avg" placeholder="20">
+        </div>
+        <div class="btn-row">
+            <button type="button" class="close-btn" onclick="closeModal('modal-expenses')">إلغاء</button>
+            <button type="button" class="save-btn" onclick="saveExpenses()">حفظ</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-record" class="modal">
+    <div class="modal-body">
+        <h3>تسجيل اليوم</h3>
+        <p style="color:#64748b; font-size:0.9rem;">كم سيجارة دخنت اليوم؟ (0 = إنجاز عظيم)</p>
+        <div class="inp-group">
+            <input type="number" id="in-count" style="text-align:center; font-size:1.5rem; color:var(--primary); font-weight:bold;" placeholder="0">
+        </div>
+        <div class="btn-row">
+            <button type="button" class="close-btn" onclick="closeModal('modal-record')">إلغاء</button>
+            <button type="button" class="save-btn" onclick="saveRecord()">حفظ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* =========================================
+       1. قاعدة البيانات (180 يوم) - محتوى طبي
+       ========================================= */
+    const TIPS_DB = [
+        "اليوم 1: بعد 20 دقيقة، يعود ضغط الدم للمعدل الطبيعي. بعد 8 ساعات يقل مستوى النيكوتين إلى النصف.",
+        "اليوم 2: الرئتان تبدآن عملية التنظيف الذاتي وإخراج المخاط. حاسة الشم تبدأ بالعودة.",
+        "اليوم 3: النيكوتين خرج من جسمك تماماً. قد تشعر بصداع وتوتر، هذا دليل على أن جسمك يتعافى.",
+        "اليوم 4: مستويات الطاقة تبدأ بالارتفاع. التنفس يصبح أعمق وأسهل.",
+        "اليوم 5: القصبات الهوائية تسترخي أكثر. التركيز الذهني يبدأ في التحسن.",
+        "اليوم 6: الدورة الدموية تتحسن في الوجه والجلد، مما يعطيك مظهراً أكثر صحة.",
+        "اليوم 7: أسبوع كامل! لقد تجاوزت أصعب مراحل الانسحاب الجسدي. أنت بطل.",
+        "اليوم 8: السعال الآن طبيعي ومفيد، الرئة تطرد الرواسب القديمة.",
+        "اليوم 9: تحسن ملحوظ في صحة اللثة والأسنان واختفاء رائحة الفم.",
+        "اليوم 10: اختفاء معظم أعراض الانسحاب الجسدي. التحدي الآن نفسي فقط."
+    ];
+    // توليد باقي الأيام حتى 180
+    for(let i=11; i<=180; i++) {
+        let txt = `اليوم ${i}: كل يوم يمر يقلل الالتهابات في جسدك ويرفع مناعتك.`;
+        if(i <= 14) txt = `اليوم ${i}: أسبوعان! انخفض خطر إصابتك بنوبة قلبية بشكل ملحوظ.`;
+        if(i > 14 && i <= 21) txt = `اليوم ${i}: 3 أسابيع. لقد كسرت العادة السلوكية المرتبطة بالتدخين.`;
+        if(i === 30) txt = "اليوم 30: شهر كامل من الحرية! وظائف الرئة تحسنت بنسبة تصل إلى 30%.";
+        if(i === 60) txt = "اليوم 60: شهران. عظامك أصبحت أقوى وكثافتها تتحسن.";
+        if(i === 90) txt = "اليوم 90: ثلاثة أشهر. الدورة الدموية عادت لمستويات الشخص غير المدخن.";
+        if(i === 120) txt = "اليوم 120: أربعة أشهر. التوتر والقلق أقل بكثير مقارنة بوقت التدخين.";
+        if(i === 150) txt = "اليوم 150: خمسة أشهر. بشرتك استعادت نضارتها ومرونتها.";
+        if(i === 180) txt = "اليوم 180: نصف عام! خطر الموت بأمراض الرئة انخفض للنصف. أنت شخص جديد.";
+        TIPS_DB.push(txt);
+    }
+
+    /* =========================================
+       2. المحرك (Engine)
+       ========================================= */
+    const KEY = "StopSmoke_V5_Strict";
+    let appData = { 
+        startDate: null, // سيتم تخزينه كـ "YYYY-MM-DD" لضمان دقة اليوم
+        expenses: { price: 0, size: 20, avg: 0 }, 
+        records: {} 
+    };
+    let viewDate = new Date();
+
+    window.onload = function() {
+        loadData();
+        // إذا لم يكن هناك تاريخ بدء، نحدده اليوم (كتاريخ وليس كوقت)
+        if(!appData.startDate) {
+            appData.startDate = getTodayISO();
+            persistData();
+            setTimeout(() => openModal('modal-expenses'), 500);
+        }
+        renderAll();
+    };
+
+    function loadData() {
+        try {
+            const raw = localStorage.getItem(KEY);
+            if(raw) appData = JSON.parse(raw);
+        } catch(e) { console.log("Memory mode active"); }
+    }
+
+    function persistData() {
+        try {
+            localStorage.setItem(KEY, JSON.stringify(appData));
+        } catch(e) {}
+        renderAll(); // تحديث الواجهة دائماً
+    }
+
+    /* =========================================
+       3. الوظائف (Functions)
+       ========================================= */
+    function saveExpenses() {
+        const p = document.getElementById('in-price').value;
+        const s = document.getElementById('in-size').value;
+        const a = document.getElementById('in-avg').value;
+        if(!p || !s || !a) return;
+        
+        appData.expenses = { price: Number(p), size: Number(s), avg: Number(a) };
+        persistData();
+        closeModal('modal-expenses');
+    }
+
+    function saveRecord() {
+        const c = document.getElementById('in-count').value;
+        if(c === "") return;
+        
+        const today = getTodayISO();
+        appData.records[today] = Number(c);
+        persistData();
+        closeModal('modal-record');
+    }
+
+    /* =========================================
+       4. العرض (Rendering)
+       ========================================= */
+    function renderAll() {
+        renderStats();
+        renderTip();
+        renderCal();
+    }
+
+    function renderStats() {
+        let savedCigs = 0;
+        let unitPrice = (appData.expenses.size > 0) ? (appData.expenses.price / appData.expenses.size) : 0;
+        
+        for(let day in appData.records) {
+            let smoked = appData.records[day];
+            let diff = appData.expenses.avg - smoked;
+            if(diff > 0) savedCigs += diff;
+        }
+        
+        document.getElementById('ui-cigs').textContent = savedCigs;
+        document.getElementById('ui-money').textContent = Math.floor(savedCigs * unitPrice).toLocaleString();
+    }
+
+    function renderTip() {
+        // الحساب بناءً على فرق الأيام (Calendar Days) وليس الساعات
+        // هذا يضمن أن المعلومة تتغير عند الساعة 12 ليلاً
+        const start = new Date(appData.startDate); // تاريخ البدء
+        const now = new Date(getTodayISO()); // تاريخ اليوم (بدون وقت)
+        
+        // فرق التوقيت بالميلي ثانية
+        const diffTime = now - start;
+        // تحويل إلى أيام
+        let dayIdx = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        
+        if(dayIdx < 0) dayIdx = 0;
+        if(dayIdx >= TIPS_DB.length) dayIdx = TIPS_DB.length - 1;
+
+        const rawTxt = TIPS_DB[dayIdx];
+        const parts = rawTxt.split(':');
+        
+        document.getElementById('ui-tip-day').textContent = parts[0];
+        document.getElementById('ui-tip-text').textContent = parts[1] || rawTxt;
+    }
+
+    function renderCal() {
+        const grid = document.getElementById('ui-cal');
+        grid.innerHTML = "";
+        
+        let y = viewDate.getFullYear();
+        let m = viewDate.getMonth();
+        const arMonths = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+        document.getElementById('ui-month').textContent = arMonths[m] + " " + y;
+
+        let firstDay = new Date(y, m, 1).getDay();
+        let daysInMonth = new Date(y, m + 1, 0).getDate();
+        let todayStr = getTodayISO();
+
+        for(let i=0; i<firstDay; i++) grid.innerHTML += `<div></div>`;
+
+        for(let d=1; d<=daysInMonth; d++) {
+            let mm = String(m+1).padStart(2, '0');
+            let dd = String(d).padStart(2, '0');
+            let key = `${y}-${mm}-${dd}`;
+            
+            let cls = "day";
+            if(appData.records[key] !== undefined) {
+                cls += (appData.records[key] == 0) ? " green" : " black";
+            }
+            if(key === todayStr) cls += " today";
+            
+            grid.innerHTML += `<div class="${cls}">${d}</div>`;
+        }
+    }
+
+    /* =========================================
+       5. أدوات مساعدة (Helpers)
+       ========================================= */
+    // هذه الدالة هي سر التوقيت الدقيق: ترجع التاريخ فقط دون الساعة
+    function getTodayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function openModal(id) { 
+        document.getElementById(id).classList.add('show'); 
+        // إذا كان تسجيل اليوم، نضع القيمة الحالية
+        if(id === 'modal-record') {
+            const today = getTodayISO();
+            const val = appData.records[today] !== undefined ? appData.records[today] : 0;
+            document.getElementById('in-count').value = val;
+        }
+        // إذا كان مصاريف، نضع القيم الحالية
+        if(id === 'modal-expenses') {
+            document.getElementById('in-price').value = appData.expenses.price || '';
+            document.getElementById('in-size').value = appData.expenses.size || 20;
+            document.getElementById('in-avg').value = appData.expenses.avg || '';
+        }
+    }
+    
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function moveMonth(n) { viewDate.setMonth(viewDate.getMonth() + n); renderCal(); }
+    function hardReset() {
+        if(confirm("هل أنت متأكد؟ سيتم مسح كل شيء.")) {
+            localStorage.removeItem(KEY);
+            location.reload();
+        }
+    }
+</script>
+</body>
+</html>
